@@ -1,0 +1,47 @@
+{
+  "name": "spotify-now-playing-banner",
+  "version": "0.1.0",
+  "description": "A reusable React banner that shows a Spotify now-playing or last-played track, with live progress and up-next.",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "spotify",
+    "react",
+    "now-playing",
+    "component",
+    "banner"
+  ],
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./styles.css": "./dist/styles.css",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "scripts": {
+    "build": "tsup && node scripts/copy-css.mjs",
+    "typecheck": "tsc --noEmit",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "tsup": "^9.0.0",
+    "typescript": "^6.0.3"
+  }
+}

@@ -1,0 +1,200 @@
+/* Styles for <SpotifyBanner />. All selectors are scoped to .spb-banner. */
+.spb-banner {
+  --spb-radius: 1.25rem;
+  --spb-accent: #1db954;
+  --spb-overlay: rgb(0 0 0 / 80%);
+  --spb-surface: rgb(0 0 0 / 50%);
+  --spb-border: rgb(255 255 255 / 10%);
+  --spb-text: #fff;
+  --spb-muted: rgb(255 255 255 / 75%);
+  --spb-faint: rgb(255 255 255 / 60%);
+
+  overflow: hidden;
+  border-radius: var(--spb-radius);
+  background: #181818;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 12%);
+  color: var(--spb-text);
+}
+
+.spb-banner__link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  overflow: hidden;
+  padding: 1rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.spb-banner__backdrop,
+.spb-banner__overlay {
+  position: absolute;
+  inset: 0;
+}
+
+.spb-banner__backdrop {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.spb-banner__overlay {
+  background: var(--spb-overlay);
+}
+
+.spb-banner__content {
+  position: relative;
+  min-width: 0;
+  flex: 1 1 0%;
+}
+
+.spb-banner__meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+
+.spb-banner__badge {
+  border-radius: 9999px;
+  background: var(--spb-surface);
+  padding: 0.125rem 0.5rem;
+  font-size: 10px;
+  font-weight: 500;
+  color: rgb(255 255 255 / 90%);
+}
+
+.spb-banner__label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 70%);
+}
+
+.spb-banner__time {
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--spb-faint);
+}
+
+.spb-banner__title,
+.spb-banner__artist {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.4;
+}
+
+.spb-banner__title {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.spb-banner__artist {
+  font-size: 0.75rem;
+  color: var(--spb-muted);
+}
+
+.spb-banner__up-next {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  margin-top: 0.25rem;
+  border-top: 1px solid var(--spb-border);
+  padding-top: 0.25rem;
+}
+
+.spb-banner__up-next-image {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  border-radius: 2px;
+  object-fit: cover;
+}
+
+.spb-banner__up-next-label {
+  flex: none;
+  font-size: 9px;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 50%);
+}
+
+.spb-banner__up-next-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--spb-muted);
+}
+
+.spb-banner__up-next-artist {
+  color: rgb(255 255 255 / 50%);
+}
+
+.spb-banner__art {
+  position: relative;
+  width: 3.5rem;
+  height: 3.5rem;
+  flex: none;
+  border-radius: 0.75rem;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.spb-banner__link:hover .spb-banner__art {
+  transform: scale(1.05);
+}
+
+.spb-banner__progress {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  background: rgb(255 255 255 / 20%);
+}
+
+.spb-banner__progress-fill {
+  position: relative;
+  height: 100%;
+  background: var(--spb-accent);
+  transition: width 0.5s linear;
+}
+
+.spb-banner__progress-dot {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: var(--spb-accent);
+  transform: translate(50%, -50%);
+}
+
+@media (min-width: 640px) {
+  .spb-banner__link {
+    padding: 1.25rem;
+  }
+
+  .spb-banner__title {
+    font-size: 1.125rem;
+  }
+
+  .spb-banner__artist {
+    font-size: 0.875rem;
+  }
+
+  .spb-banner__art {
+    width: 4rem;
+    height: 4rem;
+  }
+}
