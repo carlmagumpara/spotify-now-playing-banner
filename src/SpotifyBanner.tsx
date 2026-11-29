@@ -19,8 +19,10 @@ function formatTime(ms: number) {
 }
 
 /**
- * Shows the current (or most recent) Spotify track and polls an endpoint for
- * updates. Styling comes from `spotify-now-playing-banner/styles.css`.
+ * Shows the current (or most recent) Spotify track and polls `/api/spotify`
+ * for updates. Mount the bundled `createSpotifyHandler()` at that route to
+ * use the component without passing an `endpoint` prop.
+ * Styling comes from `spotify-now-playing-banner/styles.css`.
  */
 export function SpotifyBanner({
   endpoint = '/api/spotify',

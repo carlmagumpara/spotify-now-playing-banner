@@ -1,8 +1,8 @@
 # spotify-now-playing-banner
 
-A small React component that shows what you're listening to on Spotify — track, artist, album art, live progress, and the next item in your queue — and keeps it up to date by polling your own API endpoint.
+A small React component that shows what you're listening to on Spotify — track, artist, album art, live progress, and the next item in your queue — plus a bundled server endpoint that reads Spotify for you.
 
-No Spotify credentials are shipped to the browser. Your server holds them and exposes a read-only status endpoint.
+No Spotify credentials are shipped to the browser. The server helper included in this package holds them, talks to Spotify with [axios](https://axios-http.com/), and exposes a read-only status endpoint at `/api/spotify`.
 
 ## Install
 
@@ -10,20 +10,69 @@ No Spotify credentials are shipped to the browser. Your server holds them and ex
 npm install spotify-now-playing-banner
 ```
 
-React 18 or newer is required as a peer dependency.
+React 18 or newer is required as a peer dependency. `axios` is installed automatically for the server helper.
 
 ## Usage
+
+Mount the bundled handler at `/api/spotify`, then render the banner with no props:
 
 ```tsx
 import { SpotifyBanner } from 'spotify-now-playing-banner'
 import 'spotify-now-playing-banner/styles.css'
 
 export function NowPlaying() {
-  return <SpotifyBanner endpoint="/api/spotify" />
+  return <SpotifyBanner />
 }
 ```
 
-You can render a build-time snapshot immediately and update it from the API:
+### 1. Set the credentials on the server
+
+```sh
+SPOTIFY_CLIENT_ID=...
+SPOTIFY_CLIENT_SECRET=...
+SPOTIFY_REFRESH_TOKEN=...
+```
+
+See [Spotify's guide](https://developer.spotify.com/documentation/web-api/concepts/authorization) for how to obtain a refresh token. These values must only exist on the server — never prefix them with `NEXT_PUBLIC_`/`VITE_` or import them into client code.
+
+### 2. Expose the endpoint
+
+**Next.js App Router** (`app/api/spotify/route.ts`):
+
+```ts
+import { createSpotifyHandler } from 'spotify-now-playing-banner/server'
+
+export const GET = createSpotifyHandler()
+export const OPTIONS = GET
+```
+
+**Next.js Pages Router / Vercel Node function** (`api/spotify.mjs`):
+
+```js
+import { createSpotifyHandler } from 'spotify-now-playing-banner/server'
+
+export default createSpotifyHandler()
+```
+
+**Plain Node 18+ server:**
+
+```js
+import { createServer } from 'node:http'
+import { createSpotifyHandler } from 'spotify-now-playing-banner/server'
+
+const handler = createSpotifyHandler()
+createServer((req, res) => {
+  if (req.url === '/api/spotify') void handler(req, res)
+  else {
+    res.statusCode = 404
+    res.end()
+  }
+}).listen(3000)
+```
+
+The handler accepts both a Web `Request` and a Node `(req, res)` pair, caches snapshots for 5 seconds, and sets permissive CORS headers so a site on a different origin can poll it.
+
+### Optional props
 
 ```tsx
 import lastPlayed from './data/last-played.json'
@@ -33,7 +82,6 @@ import 'spotify-now-playing-banner/styles.css'
 export function NowPlaying() {
   return (
     <SpotifyBanner
-      endpoint="https://your-api.example.com/api/spotify"
       initialStatus={lastPlayed as SpotifyStatus}
       pollIntervalMs={5000}
       className="my-banner"
@@ -42,20 +90,56 @@ export function NowPlaying() {
 }
 ```
 
-### Props
-
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `endpoint` | `string` | `/api/spotify` | URL that returns a `SpotifyStatus` JSON object. May be a full cross-origin URL. |
+| `endpoint` | `string` | `/api/spotify` | Override the status URL. Not needed when using the bundled handler. May be a full cross-origin URL. |
 | `initialStatus` | `SpotifyStatus \| null` | `null` | Status to render before the first successful poll. The component renders nothing until it has data. |
 | `pollIntervalMs` | `number` | `3000` | Polling interval. Set to `0` to disable polling and render only `initialStatus`. |
 | `className` | `string` | – | Extra class names on the root `<section>`. |
 
 The component re-fetches immediately when the tab becomes visible again, ignores stale/out-of-order responses, and locally advances the progress bar between polls. It also detects seeks or playback on another device and re-anchors progress.
 
+## Server API
+
+Everything is exported from `spotify-now-playing-banner/server`:
+
+| Export | Description |
+| --- | --- |
+| `createSpotifyHandler(options?)` | Build the read-only endpoint (Web or Node style). |
+| `getSpotifyStatus(options?)` | Fetch the status JSON directly, e.g. from a server component or a build script. |
+| `fetchSpotifyStatus(options?)` | Same, but also returns `ageMs` for the server cache. |
+| `credentialsFromEnv(env?)` | Read and validate the three credentials from an env object. |
+| `clearSpotifyCache()` | Clear cached token/status (useful in tests). |
+| `SpotifyError` | Error type with an optional HTTP `status`. |
+
+Options let you override credentials explicitly, change the cache duration, or point at custom HTTP endpoints for tests:
+
+```ts
+const handler = createSpotifyHandler({
+  clientId: process.env.MY_CLIENT_ID,
+  clientSecret: process.env.MY_CLIENT_SECRET,
+  refreshToken: process.env.MY_REFRESH_TOKEN,
+  cacheMs: 10_000,
+  cors: false
+})
+```
+
+Credentials are resolved in this order: explicit option → environment variable.
+
+```tsx
+// Server component: render a snapshot immediately.
+import { getSpotifyStatus } from 'spotify-now-playing-banner/server'
+import { SpotifyBanner } from 'spotify-now-playing-banner'
+
+export default async function Page() {
+  const status = await getSpotifyStatus()
+  return <SpotifyBanner initialStatus={status} />
+}
+```
+
 ## API contract
 
-The endpoint must respond to `GET` with one of these JSON shapes:
+The endpoint responds to `GET` with one of these JSON shapes:
 
 ```json
 {
@@ -87,24 +171,7 @@ Fields:
 - `next` — optional queued item; only displayed while `playing` is `true`.
 - `ageMs` — optional age of a server-cached snapshot in ms, used to keep progress accurate.
 
-Return `null` (or a non-2xx status) when nothing is available; the component keeps its last known data.
-
-## Server setup
-
-The endpoint needs Spotify credentials in environment variables:
-
-```sh
-SPOTIFY_CLIENT_ID=...
-SPOTIFY_CLIENT_SECRET=...
-SPOTIFY_REFRESH_TOKEN=...
-```
-
-A ready-to-use implementation lives in the source repository:
-
-- `lib/spotify.mjs` — refreshes the access token, reads `me/player/currently-playing`, the queue, and `me/player/recently-played`, and normalizes the result.
-- `api/spotify.mjs` — a Vercel-style handler that caches responses for 5 seconds and sets `Access-Control-Allow-Origin: *` for cross-origin sites.
-
-If your site is on a different origin than the API, enable CORS on the endpoint (the included handler already does).
+The endpoint returns `null` when nothing is available; the component keeps its last known data. Errors return a JSON `{ error }` body with a 500/502 status.
 
 ## Styling
 

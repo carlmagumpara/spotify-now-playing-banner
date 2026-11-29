@@ -24,7 +24,10 @@ export type SpotifyStatus = {
 }
 
 export type SpotifyBannerProps = {
-  /** URL of the endpoint that returns a SpotifyStatus. Defaults to `/api/spotify`. */
+  /**
+   * URL of the status endpoint. Defaults to `/api/spotify`, which is served by
+   * the bundled `createSpotifyHandler()`. You normally don't need to set this.
+   */
   endpoint?: string
   /** Data to render before the first poll succeeds. */
   initialStatus?: SpotifyStatus | null
