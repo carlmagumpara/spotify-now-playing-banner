@@ -1,8 +1,8 @@
 # spotify-now-playing-banner
 
-A small React component that shows what you're listening to on Spotify — track, artist, album art, live progress, and the next item in your queue — plus a bundled server endpoint that reads Spotify for you.
+A small React component that shows what you're listening to on Spotify — track, artist, album art, live progress, and the next item in your queue.
 
-No Spotify credentials are shipped to the browser. The server helper included in this package holds them, talks to Spotify with [axios](https://axios-http.com/), and exposes a read-only status endpoint at `/api/spotify`.
+Credentials are passed explicitly by you. **The package never reads environment variables.** You can pass them as component props (direct browser calls, with the security caveat below) or to the bundled server handler (recommended).
 
 ## Install
 
@@ -10,69 +10,90 @@ No Spotify credentials are shipped to the browser. The server helper included in
 npm install spotify-now-playing-banner
 ```
 
-React 18 or newer is required as a peer dependency. `axios` is installed automatically for the server helper.
+React 18 or newer is required as a peer dependency. `axios` is installed automatically for the Spotify client.
 
-## Usage
-
-Mount the bundled handler at `/api/spotify`, then render the banner with no props:
+## Usage with credentials as props
 
 ```tsx
 import { SpotifyBanner } from 'spotify-now-playing-banner'
 import 'spotify-now-playing-banner/styles.css'
 
 export function NowPlaying() {
-  return <SpotifyBanner />
+  return (
+    <SpotifyBanner
+      credentials={{
+        clientId: 'your-client-id',
+        clientSecret: 'your-client-secret',
+        refreshToken: 'your-refresh-token'
+      }}
+    />
+  )
 }
 ```
 
-### 1. Set the credentials on the server
+Shorthand props are also supported:
 
-```sh
-SPOTIFY_CLIENT_ID=...
-SPOTIFY_CLIENT_SECRET=...
-SPOTIFY_REFRESH_TOKEN=...
+```tsx
+<SpotifyBanner
+  clientId="your-client-id"
+  clientSecret="your-client-secret"
+  refreshToken="your-refresh-token"
+/>
 ```
 
-See [Spotify's guide](https://developer.spotify.com/documentation/web-api/concepts/authorization) for how to obtain a refresh token. These values must only exist on the server — never prefix them with `NEXT_PUBLIC_`/`VITE_` or import them into client code.
+When credentials are present, the component calls `api.spotify.com` directly with axios and no `endpoint` is needed.
 
-### 2. Expose the endpoint
+> **Security warning:** props are part of the client bundle. Anyone can read your `clientSecret` and `refreshToken`. Use this only for personal/local tools where exposure is acceptable. For public sites, use the server handler below.
 
-**Next.js App Router** (`app/api/spotify/route.ts`):
+## Usage with the bundled server handler (recommended)
+
+Your app reads its own environment (the package does not), passes the credentials to the handler, and the component needs no props:
 
 ```ts
+// app/api/spotify/route.ts
 import { createSpotifyHandler } from 'spotify-now-playing-banner/server'
 
-export const GET = createSpotifyHandler()
-export const OPTIONS = GET
+const handler = createSpotifyHandler({
+  clientId: process.env.SPOTIFY_CLIENT_ID!,
+  clientSecret: process.env.SPOTIFY_CLIENT_SECRET!,
+  refreshToken: process.env.SPOTIFY_REFRESH_TOKEN!
+})
+
+export const GET = handler
+export const OPTIONS = handler
 ```
 
-**Next.js Pages Router / Vercel Node function** (`api/spotify.mjs`):
-
-```js
+```ts
+// api/spotify.mjs — Next.js Pages Router / Vercel Node function
 import { createSpotifyHandler } from 'spotify-now-playing-banner/server'
 
-export default createSpotifyHandler()
+export default createSpotifyHandler({
+  clientId: process.env.SPOTIFY_CLIENT_ID,
+  clientSecret: process.env.SPOTIFY_CLIENT_SECRET,
+  refreshToken: process.env.SPOTIFY_REFRESH_TOKEN
+})
 ```
 
-**Plain Node 18+ server:**
-
-```js
-import { createServer } from 'node:http'
-import { createSpotifyHandler } from 'spotify-now-playing-banner/server'
-
-const handler = createSpotifyHandler()
-createServer((req, res) => {
-  if (req.url === '/api/spotify') void handler(req, res)
-  else {
-    res.statusCode = 404
-    res.end()
-  }
-}).listen(3000)
+```tsx
+<SpotifyBanner />
 ```
 
-The handler accepts both a Web `Request` and a Node `(req, res)` pair, caches snapshots for 5 seconds, and sets permissive CORS headers so a site on a different origin can poll it.
+The handler accepts both a Web `Request` and a Node `(req, res)` pair, caches snapshots for 5 seconds, and sets permissive CORS headers so a site on another origin can poll it.
 
-### Optional props
+## Props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `credentials` | `{ clientId, clientSecret, refreshToken }` | – | Call Spotify directly from the browser. **Publicly visible.** |
+| `clientId` | `string` | – | Shorthand for `credentials.clientId`. |
+| `clientSecret` | `string` | – | Shorthand for `credentials.clientSecret`. |
+| `refreshToken` | `string` | – | Shorthand for `credentials.refreshToken`. |
+| `endpoint` | `string` | `/api/spotify` | Status URL used when no credentials are passed. Not needed with the bundled handler. May be a full cross-origin URL. |
+| `initialStatus` | `SpotifyStatus \| null` | `null` | Status to render before the first successful poll. The component renders nothing until it has data. |
+| `pollIntervalMs` | `number` | `3000` | Polling interval. Set to `0` to disable polling and render only `initialStatus`. |
+| `className` | `string` | – | Extra class names on the root `<section>`. |
+
+The component re-fetches immediately when the tab becomes visible again, ignores stale/out-of-order responses, and locally advances the progress bar between polls. It also detects seeks or playback on another device and re-anchors progress.
 
 ```tsx
 import lastPlayed from './data/last-played.json'
@@ -90,41 +111,32 @@ export function NowPlaying() {
 }
 ```
 
-| Prop | Type | Default | Description |
-| --- | --- | --- | --- |
-| `endpoint` | `string` | `/api/spotify` | Override the status URL. Not needed when using the bundled handler. May be a full cross-origin URL. |
-| `initialStatus` | `SpotifyStatus \| null` | `null` | Status to render before the first successful poll. The component renders nothing until it has data. |
-| `pollIntervalMs` | `number` | `3000` | Polling interval. Set to `0` to disable polling and render only `initialStatus`. |
-| `className` | `string` | – | Extra class names on the root `<section>`. |
+## Spotify API (browser-safe helpers)
 
-The component re-fetches immediately when the tab becomes visible again, ignores stale/out-of-order responses, and locally advances the progress bar between polls. It also detects seeks or playback on another device and re-anchors progress.
-
-## Server API
-
-Everything is exported from `spotify-now-playing-banner/server`:
+Everything is exported from the main entry, and also from `spotify-now-playing-banner/server`:
 
 | Export | Description |
 | --- | --- |
-| `createSpotifyHandler(options?)` | Build the read-only endpoint (Web or Node style). |
-| `getSpotifyStatus(options?)` | Fetch the status JSON directly, e.g. from a server component or a build script. |
-| `fetchSpotifyStatus(options?)` | Same, but also returns `ageMs` for the server cache. |
-| `credentialsFromEnv(env?)` | Read and validate the three credentials from an env object. |
-| `clearSpotifyCache()` | Clear cached token/status (useful in tests). |
+| `createSpotifyApi(credentials, options?)` | Credential-bound client with its own token/status caches. |
+| `getSpotifyStatus(credentials, options?)` | One-off status fetch (call `api.getStatus()` to reuse a cache). |
+| `fetchSpotifyStatus(credentials, options?)` | One-off fetch including `ageMs`. |
+| `createSpotifyHandler(options)` | Server endpoint factory; options include the three credentials. |
 | `SpotifyError` | Error type with an optional HTTP `status`. |
 
-Options let you override credentials explicitly, change the cache duration, or point at custom HTTP endpoints for tests:
+Each `SpotifyApi` instance keeps its own caches, so different credentials never share state.
 
 ```ts
-const handler = createSpotifyHandler({
-  clientId: process.env.MY_CLIENT_ID,
-  clientSecret: process.env.MY_CLIENT_SECRET,
-  refreshToken: process.env.MY_REFRESH_TOKEN,
-  cacheMs: 10_000,
-  cors: false
-})
+import { createSpotifyApi } from 'spotify-now-playing-banner'
+
+const api = createSpotifyApi(
+  { clientId: 'id', clientSecret: 'secret', refreshToken: 'token' },
+  { cacheMs: 10_000 }
+)
+const status = await api.getStatus()
+api.clearCache()
 ```
 
-Credentials are resolved in this order: explicit option → environment variable.
+Options: `cacheMs` (default 5000), `tokenUrl` and `apiBaseUrl` (overrides, useful for tests). The handler additionally accepts `cors: false` to disable CORS headers.
 
 ```tsx
 // Server component: render a snapshot immediately.
@@ -132,14 +144,18 @@ import { getSpotifyStatus } from 'spotify-now-playing-banner/server'
 import { SpotifyBanner } from 'spotify-now-playing-banner'
 
 export default async function Page() {
-  const status = await getSpotifyStatus()
+  const status = await getSpotifyStatus({
+    clientId: process.env.SPOTIFY_CLIENT_ID!,
+    clientSecret: process.env.SPOTIFY_CLIENT_SECRET!,
+    refreshToken: process.env.SPOTIFY_REFRESH_TOKEN!
+  })
   return <SpotifyBanner initialStatus={status} />
 }
 ```
 
 ## API contract
 
-The endpoint responds to `GET` with one of these JSON shapes:
+The status JSON (returned by the handler, `api.getStatus()`, or your own endpoint) looks like:
 
 ```json
 {
@@ -169,9 +185,9 @@ Fields:
 - `playedAt` — ISO timestamp, or `null`.
 - `progressMs` / `durationMs` — optional; progress is hidden when absent.
 - `next` — optional queued item; only displayed while `playing` is `true`.
-- `ageMs` — optional age of a server-cached snapshot in ms, used to keep progress accurate.
+- `ageMs` — optional age of a cached snapshot in ms, used to keep progress accurate.
 
-The endpoint returns `null` when nothing is available; the component keeps its last known data. Errors return a JSON `{ error }` body with a 500/502 status.
+The handler returns `null` when nothing is available; the component keeps its last known data. Errors return `{ error }` with a 500/502 status.
 
 ## Styling
 
@@ -197,5 +213,3 @@ npm pack --dry-run
 ```
 
 `npm pack --dry-run` prints the exact files that would be published (`dist/`, this README, and the license). Credentials and local data files are not included.
-
-Maintainers publish with `npm login` followed by `npm publish`; use `npm version patch|minor|major` before each release.

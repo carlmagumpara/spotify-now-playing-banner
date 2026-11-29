@@ -1,4 +1,4 @@
-import { fetchSpotifyStatus, SpotifyError } from './spotify'
+import { createSpotifyApi, SpotifyError } from '../spotify'
 import type {
   NodeRequestLike,
   NodeResponseLike,
@@ -34,17 +34,17 @@ function sendNode(
 }
 
 /**
- * Create a read-only Spotify status endpoint that reads credentials from the
- * server environment. The returned function works as either:
+ * Create a read-only Spotify status endpoint from explicit credentials.
+ * The returned function works as either:
  *
- * - a Web handler: `export const GET = createSpotifyHandler()`
- * - a Node handler: `export default createSpotifyHandler()` in `api/spotify.mjs`
+ * - a Web handler: `export const GET = createSpotifyHandler(credentials)`
+ * - a Node handler: `export default createSpotifyHandler(credentials)`
  *
- * Responses include the optional `ageMs` field so the banner can keep progress
- * accurate when a snapshot comes from the in-memory cache.
+ * No environment variables are read by this package.
  */
-export function createSpotifyHandler(options: SpotifyHandlerOptions = {}): SpotifyHandler {
+export function createSpotifyHandler(options: SpotifyHandlerOptions): SpotifyHandler {
   const cors = options.cors !== false
+  const api = createSpotifyApi(options, options)
 
   return (async (
     requestOrReq: Request | NodeRequestLike,
@@ -70,7 +70,7 @@ export function createSpotifyHandler(options: SpotifyHandlerOptions = {}): Spoti
     }
 
     try {
-      const snapshot = await fetchSpotifyStatus(options)
+      const snapshot = await api.getSnapshot()
       const body = snapshot ? { ...snapshot.status, ageMs: snapshot.ageMs } : null
       if (isNodeStyle) return sendNode(res!, 200, body, cors)
       return new Response(JSON.stringify(body), {

@@ -1,26 +1,7 @@
-import type { SpotifyStatus } from '../types'
+import type { SpotifyCredentials } from '../types'
+import type { SpotifyApiOptions } from '../spotify'
 
-/** Spotify OAuth app credentials used to obtain an access token. */
-export type SpotifyCredentials = {
-  clientId: string
-  clientSecret: string
-  refreshToken: string
-}
-
-/** A status snapshot plus the age of the underlying server-side cache. */
-export type SpotifySnapshot = {
-  status: SpotifyStatus
-  ageMs: number
-}
-
-export type SpotifyServiceOptions = Partial<SpotifyCredentials> & {
-  /** How long to cache a status snapshot, in milliseconds. Defaults to 5000. */
-  cacheMs?: number
-  /** Override the token endpoint (useful for tests). */
-  tokenUrl?: string
-  /** Override the Web API base URL (useful for tests). */
-  apiBaseUrl?: string
-}
+export type { SpotifyCredentials } from '../types'
 
 /** Minimal Node request shape, so `@types/node` is not required. */
 export interface NodeRequestLike {
@@ -45,7 +26,8 @@ export interface SpotifyHandler {
   (req: NodeRequestLike, res: NodeResponseLike): Promise<void>
 }
 
-export type SpotifyHandlerOptions = SpotifyServiceOptions & {
-  /** Add permissive CORS headers so a site on another origin can poll. Defaults to true. */
-  cors?: boolean
-}
+export type SpotifyHandlerOptions = SpotifyCredentials &
+  SpotifyApiOptions & {
+    /** Add permissive CORS headers so another origin can poll. Defaults to true. */
+    cors?: boolean
+  }

@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
-import type { SpotifyBannerProps, SpotifyStatus } from './types'
+import { useEffect, useMemo, useState } from 'react'
+import { createSpotifyApi } from './spotify'
+import type { SpotifyBannerProps, SpotifyCredentials, SpotifyStatus } from './types'
 
 type ProgressAnchor = {
   progressMs: number
@@ -19,17 +20,45 @@ function formatTime(ms: number) {
 }
 
 /**
- * Shows the current (or most recent) Spotify track and polls `/api/spotify`
- * for updates. Mount the bundled `createSpotifyHandler()` at that route to
- * use the component without passing an `endpoint` prop.
+ * Shows the current (or most recent) Spotify track. Pass `credentials` to
+ * call Spotify directly, or rely on the bundled server handler at
+ * `/api/spotify` by omitting them.
+ *
+ * WARNING: credentials passed to a client component are public. Prefer the
+ * server handler for real applications.
+ *
  * Styling comes from `spotify-now-playing-banner/styles.css`.
  */
 export function SpotifyBanner({
+  credentials,
+  clientId,
+  clientSecret,
+  refreshToken,
   endpoint = '/api/spotify',
   initialStatus = null,
   pollIntervalMs = 3000,
   className
 }: SpotifyBannerProps) {
+  const resolvedCredentials = useMemo<SpotifyCredentials | null>(
+    () => credentials
+      ?? (clientId && clientSecret && refreshToken
+        ? { clientId, clientSecret, refreshToken }
+        : null),
+    [
+      credentials?.clientId,
+      credentials?.clientSecret,
+      credentials?.refreshToken,
+      clientId,
+      clientSecret,
+      refreshToken
+    ]
+  )
+
+  const api = useMemo(
+    () => (resolvedCredentials ? createSpotifyApi(resolvedCredentials) : null),
+    [resolvedCredentials]
+  )
+
   const [status, setStatus] = useState<SpotifyStatus | null>(initialStatus)
   const [anchor, setAnchor] = useState<ProgressAnchor | null>(null)
   const [now, setNow] = useState(() => Date.now())
@@ -43,10 +72,13 @@ export function SpotifyBanner({
     const refresh = async () => {
       const requestId = ++latestRequest
       try {
-        const response = await fetch(endpoint, { cache: 'no-store' })
-        if (!response.ok) return
-
-        const live = (await response.json()) as SpotifyStatus | null
+        const live = api
+          ? await api.getStatus()
+          : await (async () => {
+              const response = await fetch(endpoint, { cache: 'no-store' })
+              if (!response.ok) return null
+              return (await response.json()) as SpotifyStatus | null
+            })()
         if (!mounted || requestId !== latestRequest || !live?.track) return
 
         const at = Date.now()
@@ -90,7 +122,7 @@ export function SpotifyBanner({
       window.clearInterval(interval)
       document.removeEventListener('visibilitychange', onVisibilityChange)
     }
-  }, [endpoint, pollIntervalMs])
+  }, [api, endpoint, pollIntervalMs])
 
   // Advance progress locally between polls. Paused tracks stay put.
   useEffect(() => {

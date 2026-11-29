@@ -1,3 +1,10 @@
+/** Spotify OAuth app credentials. */
+export type SpotifyCredentials = {
+  clientId: string
+  clientSecret: string
+  refreshToken: string
+}
+
 /** A track (or podcast episode) in the playback queue. */
 export type SpotifyQueueItem = {
   track: string
@@ -7,7 +14,7 @@ export type SpotifyQueueItem = {
   url: string
 }
 
-/** The response returned by the Spotify status endpoint this component polls. */
+/** The status JSON returned by the Spotify status endpoint or API helper. */
 export type SpotifyStatus = {
   playing: boolean
   track: string
@@ -25,8 +32,20 @@ export type SpotifyStatus = {
 
 export type SpotifyBannerProps = {
   /**
-   * URL of the status endpoint. Defaults to `/api/spotify`, which is served by
-   * the bundled `createSpotifyHandler()`. You normally don't need to set this.
+   * Spotify credentials for direct, in-browser calls to the Spotify API.
+   * WARNING: anything in client props is public — anyone can read these
+   * values. Prefer the server handler for real applications.
+   */
+  credentials?: SpotifyCredentials
+  /** Shorthand for `credentials.clientId`. */
+  clientId?: string
+  /** Shorthand for `credentials.clientSecret`. */
+  clientSecret?: string
+  /** Shorthand for `credentials.refreshToken`. */
+  refreshToken?: string
+  /**
+   * URL of the status endpoint. Defaults to `/api/spotify`. Used only when no
+   * credentials are passed. Not needed when using the bundled handler.
    */
   endpoint?: string
   /** Data to render before the first poll succeeds. */
