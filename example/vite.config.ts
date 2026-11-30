@@ -8,9 +8,9 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     // The library source lives outside this app's root. Without deduping,
-    // it resolves its own copies of react/axios from the repository root,
-    // which gives React two dispatchers and breaks hooks at runtime.
-    dedupe: ['react', 'react-dom', 'axios'],
+    // it resolves its own copy of react from the repository root, which
+    // gives React two dispatchers and breaks hooks at runtime.
+    dedupe: ['react', 'react-dom'],
     alias: [
       // Consume the local source through the same import paths a package user
       // would write, so the demo needs no library build or install step.

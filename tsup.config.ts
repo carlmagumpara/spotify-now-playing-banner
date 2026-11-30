@@ -7,6 +7,6 @@ export default defineConfig({
   clean: true,
   target: 'es2022',
   sourcemap: true,
-  external: ['react', 'react/jsx-runtime', 'axios'],
+  external: ['react', 'react/jsx-runtime'],
   outDir: 'dist'
 })

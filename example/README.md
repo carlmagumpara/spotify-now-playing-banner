@@ -37,6 +37,6 @@ Build settings live in `vercel.json`, so importing the repository into Vercel ne
 - Import the repository as-is: the root `vercel.json` installs this folder's dependencies, builds it, and serves `example/dist`.
 - Or set **Root Directory** to `example`: `example/vercel.json` then takes over.
 
-This folder is self-contained. `axios` is declared as a dependency and Vite dedupes `react`, `react-dom`, and `axios`, so the aliased `../src` files resolve against this app's `node_modules` and React has a single dispatcher.
+This folder is self-contained. Vite dedupes `react` and `react-dom`, so the aliased `../src` files resolve against this app's `node_modules` and React has a single dispatcher.
 
 No environment variables are required — credentials are entered in the browser form.

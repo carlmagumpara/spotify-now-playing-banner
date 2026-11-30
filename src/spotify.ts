@@ -1,4 +1,3 @@
-import axios from 'axios'
 import type { SpotifyCredentials, SpotifyQueueItem, SpotifyStatus } from './types'
 
 const TOKEN_URL = 'https://accounts.spotify.com/api/token'
@@ -28,7 +27,7 @@ type QueueResponse = { items?: SpotifyTrack[] }
 type RecentlyPlayedResponse = {
   items?: Array<{ played_at?: string; track?: SpotifyTrack }>
 }
-type ErrorResponse = { error?: { message?: string } }
+type ErrorResponse = { error?: { message?: string } | string; error_description?: string }
 
 /** An error from Spotify or from invalid credential input. */
 export class SpotifyError extends Error {
@@ -38,6 +37,19 @@ export class SpotifyError extends Error {
     super(message)
     this.name = 'SpotifyError'
     this.status = status
+  }
+}
+
+/** Internal: a non-2xx HTTP response, carrying the parsed error body. */
+class HttpError extends Error {
+  readonly status: number
+  readonly data: unknown
+
+  constructor(status: number, data: unknown) {
+    super(`HTTP ${status}`)
+    this.name = 'HttpError'
+    this.status = status
+    this.data = data
   }
 }
 
@@ -75,9 +87,11 @@ function base64(input: string): string {
 
 function describeError(error: unknown, fallback: string): SpotifyError {
   if (error instanceof SpotifyError) return error
-  if (axios.isAxiosError(error)) {
-    const status = error.response?.status
-    const detail = (error.response?.data as ErrorResponse | undefined)?.error?.message
+  if (error instanceof HttpError) {
+    const status = error.status
+    const body = error.data as ErrorResponse | null
+    const detail = (typeof body?.error === 'object' ? body.error?.message : body?.error)
+      ?? body?.error_description
     const message = status === 401 || status === 403
       ? 'Spotify rejected the credentials or refresh token'
       : (detail ?? error.message)
@@ -86,6 +100,37 @@ function describeError(error: unknown, fallback: string): SpotifyError {
   return new SpotifyError(
     `${fallback}: ${error instanceof Error ? error.message : 'unknown error'}`
   )
+}
+
+async function parseBody(response: Response): Promise<unknown> {
+  const text = await response.text()
+  if (!text) return null
+  try {
+    return JSON.parse(text) as unknown
+  } catch {
+    return text
+  }
+}
+
+/** JSON request with a fixed timeout; throws HttpError for non-2xx responses. */
+async function requestJson<T>(
+  url: string,
+  init: RequestInit = {}
+): Promise<{ status: number; data: T | null }> {
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT)
+  try {
+    const response = await fetch(url, { ...init, signal: controller.signal })
+    const data = (await parseBody(response)) as T | null
+    if (!response.ok) throw new HttpError(response.status, data)
+    return { status: response.status, data }
+  } finally {
+    clearTimeout(timeout)
+  }
+}
+
+function apiUrl(base: string, path: string): string {
+  return `${base.replace(/\/+$/, '')}${path}`
 }
 
 function artistOf(track: SpotifyTrack): string {
@@ -180,19 +225,19 @@ export class SpotifyApi {
           refresh_token: this.rotatedRefreshToken ?? this.credentials.refreshToken
         })
 
-        const { data } = await axios.post<TokenResponse>(
+        const { data } = await requestJson<TokenResponse>(
           this.options.tokenUrl ?? TOKEN_URL,
-          body.toString(),
           {
+            method: 'POST',
             headers: {
               Authorization: `Basic ${base64(`${this.credentials.clientId}:${this.credentials.clientSecret}`)}`,
               'Content-Type': 'application/x-www-form-urlencoded'
             },
-            timeout: REQUEST_TIMEOUT
+            body: body.toString()
           }
         )
 
-        if (!data.access_token) {
+        if (!data?.access_token) {
           throw new SpotifyError('Spotify token response did not contain an access token')
         }
 
@@ -213,21 +258,27 @@ export class SpotifyApi {
   }
 
   private async getCurrentlyPlaying(
-    api: ReturnType<typeof axios.create>
+    base: string,
+    headers: Record<string, string>
   ): Promise<CurrentlyPlayingResponse | null> {
-    const response = await api.get<CurrentlyPlayingResponse>('/me/player/currently-playing', {
-      params: { additional_types: 'track,episode' },
-      validateStatus: (status) => status === 200 || status === 204
-    })
-    return response.status === 200 ? response.data : null
+    const query = new URLSearchParams({ additional_types: 'track,episode' })
+    const { status, data } = await requestJson<CurrentlyPlayingResponse>(
+      apiUrl(base, `/me/player/currently-playing?${query}`),
+      { headers }
+    )
+    // Spotify returns 204 when nothing is playing.
+    return status === 200 ? data : null
   }
 
   private async getNextTrack(
-    api: ReturnType<typeof axios.create>
+    base: string,
+    headers: Record<string, string>
   ): Promise<SpotifyQueueItem | null> {
     try {
-      const { data } = await api.get<QueueResponse>('/me/player/queue')
-      return toQueueItem(data.items?.[0])
+      const { data } = await requestJson<QueueResponse>(apiUrl(base, '/me/player/queue'), {
+        headers
+      })
+      return toQueueItem(data?.items?.[0])
     } catch {
       // The queue is optional; a banner without "up next" is still useful.
       return null
@@ -235,13 +286,15 @@ export class SpotifyApi {
   }
 
   private async getLastPlayed(
-    api: ReturnType<typeof axios.create>
+    base: string,
+    headers: Record<string, string>
   ): Promise<SpotifyStatus | null> {
     try {
-      const { data } = await api.get<RecentlyPlayedResponse>('/me/player/recently-played', {
-        params: { limit: 1 }
-      })
-      const entry = data.items?.[0]
+      const { data } = await requestJson<RecentlyPlayedResponse>(
+        apiUrl(base, '/me/player/recently-played?limit=1'),
+        { headers }
+      )
+      const entry = data?.items?.[0]
       if (!entry?.track) return null
       return toStatus(entry.track, false, entry.played_at ?? null)
     } catch {
@@ -261,16 +314,13 @@ export class SpotifyApi {
     this.statusInFlight = (async () => {
       try {
         const token = await this.getAccessToken()
-        const api = axios.create({
-          baseURL: this.options.apiBaseUrl ?? API_BASE_URL,
-          timeout: REQUEST_TIMEOUT,
-          headers: { Authorization: `Bearer ${token}` }
-        })
+        const base = this.options.apiBaseUrl ?? API_BASE_URL
+        const authHeaders = { Authorization: `Bearer ${token}` }
 
         let status: SpotifyStatus | null = null
         let error: unknown = null
         try {
-          const current = await this.getCurrentlyPlaying(api)
+          const current = await this.getCurrentlyPlaying(base, authHeaders)
           if (current?.item) {
             status = toStatus(
               current.item,
@@ -280,9 +330,9 @@ export class SpotifyApi {
                 : null,
               typeof current.progress_ms === 'number' ? current.progress_ms : null
             )
-            if (status.playing) status.next = await this.getNextTrack(api)
+            if (status.playing) status.next = await this.getNextTrack(base, authHeaders)
           } else {
-            status = await this.getLastPlayed(api)
+            status = await this.getLastPlayed(base, authHeaders)
           }
         } catch (caught) {
           error = caught

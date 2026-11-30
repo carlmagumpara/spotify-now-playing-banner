@@ -23,7 +23,7 @@ Credentials are passed explicitly by you. **The package never reads environment 
 npm install spotify-now-playing-banner
 ```
 
-React 18 or newer is required as a peer dependency. `axios` is installed automatically for the Spotify client.
+React 18 or newer is required as a peer dependency. The Spotify client uses the built-in `fetch` API; there are no runtime dependencies.
 
 ## Usage with credentials as props
 
@@ -54,7 +54,7 @@ Shorthand props are also supported:
 />
 ```
 
-When credentials are present, the component calls `api.spotify.com` directly with axios and no `endpoint` is needed.
+When credentials are present, the component calls `api.spotify.com` directly with `fetch` and no `endpoint` is needed.
 
 > **Security warning:** props are part of the client bundle. Anyone can read your `clientSecret` and `refreshToken`. Use this only for personal/local tools where exposure is acceptable. For public sites, use the server handler below.
 
