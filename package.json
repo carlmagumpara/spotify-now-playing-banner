@@ -8,7 +8,7 @@
     "type": "git",
     "url": "git+https://github.com/carlmagumpara/spotify-now-playing-banner.git"
   },
-  "homepage": "https://github.com/carlmagumpara/spotify-now-playing-banner#readme",
+  "homepage": "https://spotify-now-playing-banner.vercel.app",
   "bugs": {
     "url": "https://github.com/carlmagumpara/spotify-now-playing-banner/issues"
   },
