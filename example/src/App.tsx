@@ -71,6 +71,13 @@ export default function App() {
           <a href="https://www.npmjs.com/package/spotify-now-playing-banner" target="_blank" rel="noreferrer">
             npm ↗
           </a>
+          <a
+            href="https://github.com/carlmagumpara/spotify-now-playing-banner"
+            target="_blank"
+            rel="noreferrer"
+          >
+            GitHub ↗
+          </a>
         </nav>
       </header>
 
@@ -211,7 +218,16 @@ export default function App() {
       </main>
 
       <footer className="demo-footer">
-        <span>Built with spotify-now-playing-banner</span>
+        <span>
+          Built with{' '}
+          <a
+            href="https://github.com/carlmagumpara/spotify-now-playing-banner"
+            target="_blank"
+            rel="noreferrer"
+          >
+            spotify-now-playing-banner
+          </a>
+        </span>
         <a href="#top">Back to top ↑</a>
       </footer>
     </div>

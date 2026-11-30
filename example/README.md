@@ -1,6 +1,6 @@
 # Spotify Now Playing Banner — demo
 
-A small Vite + React landing page that demonstrates the banner component from this repository. Provide your Spotify credentials in the preview form to call Spotify directly from the browser; until then, a fixture is shown.
+A small Vite + React landing page that demonstrates the banner component from this repository: [carlmagumpara/spotify-now-playing-banner](https://github.com/carlmagumpara/spotify-now-playing-banner). Provide your Spotify credentials in the preview form to call Spotify directly from the browser; until then, a fixture is shown.
 
 ## Run locally
 
