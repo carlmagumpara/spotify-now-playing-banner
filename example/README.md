@@ -34,9 +34,9 @@ Credentials are kept in component memory only — they are never written to the 
 
 Build settings live in `vercel.json`, so importing the repository into Vercel needs no manual configuration:
 
-- Import the repository as-is: the root `vercel.json` installs dependencies, builds this folder, and serves `example/dist`.
+- Import the repository as-is: the root `vercel.json` installs this folder's dependencies, builds it, and serves `example/dist`.
 - Or set **Root Directory** to `example`: `example/vercel.json` then takes over.
 
-Both install both this app and the repository root. The root install is required because the demo aliases the package to `../src`, and those source files import `react` and `axios`, which resolve from the repository root.
+This folder is self-contained. `axios` is declared as a dependency and Vite dedupes `react`, `react-dom`, and `axios`, so the aliased `../src` files resolve against this app's `node_modules` and React has a single dispatcher.
 
 No environment variables are required — credentials are entered in the browser form.
