@@ -6,6 +6,17 @@ Credentials are passed explicitly by you. **The package never reads environment 
 
 ![The Spotify now-playing banner showing the current track, artist, album art, progress bar, and the next item in the queue](https://raw.githubusercontent.com/carlmagumpara/spotify-now-playing-banner/main/sample.png)
 
+## Use cases
+
+- **Personal site or portfolio** — add a "now playing" strip to your homepage or about page with album art, a live progress bar, and a link to the track on Spotify.
+- **Stream and recording overlays** — show the current track and what's up next on camera; progress advances locally between polls, so the bar stays smooth without hammering the API.
+- **Public websites** — keep credentials private by hosting the bundled server handler, then embed the banner on any origin. `endpoint` accepts a full URL and the handler sets permissive CORS headers.
+- **Server-rendered pages** — call `getSpotifyStatus()` in a server component to render a snapshot immediately and pass it as `initialStatus`; the client takes over polling from there.
+- **Static or no-JS surfaces** — supply a `SpotifyStatus` from your own data with `pollIntervalMs={0}` to show a fixed "last played" card that never fetches.
+- **Dashboards and multi-account pages** — each `createSpotifyApi()` instance has its own token and status caches, so you can display several listeners side by side without mixing credentials.
+- **Local tools and prototypes** — for personal/local use, pass credentials straight as props and skip the server entirely (subject to the security note below).
+- **Themed widgets** — override the `--spb-*` custom properties and add your own `className` to match a dark dashboard, an overlay, or your brand colors.
+
 ## Install
 
 ```sh
