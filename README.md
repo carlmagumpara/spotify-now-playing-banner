@@ -140,6 +140,8 @@ api.clearCache()
 
 Options: `cacheMs` (default 5000), `tokenUrl` and `apiBaseUrl` (overrides, useful for tests). The handler additionally accepts `cors: false` to disable CORS headers.
 
+Need a refresh token to try these helpers? The [Spotify Refresh Token Generator](https://spotify-refresh-token-generator.netlify.app) can generate one from your client ID and client secret.
+
 ```tsx
 // Server component: render a snapshot immediately.
 import { getSpotifyStatus } from 'spotify-now-playing-banner/server'
