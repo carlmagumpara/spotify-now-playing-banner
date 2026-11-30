@@ -4,6 +4,8 @@ A small React component that shows what you're listening to on Spotify — track
 
 Credentials are passed explicitly by you. **The package never reads environment variables.** You can pass them as component props (direct browser calls, with the security caveat below) or to the bundled server handler (recommended).
 
+![The Spotify now-playing banner showing the current track, artist, album art, progress bar, and the next item in the queue](sample.png)
+
 ## Install
 
 ```sh

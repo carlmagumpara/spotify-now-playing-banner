@@ -1,0 +1,10 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "spotify-now-playing-banner": ["../src/index.ts"],
+      "spotify-now-playing-banner/styles.css": ["../src/styles.css"]
+    }
+  },
+  "include": ["src", "vite.config.ts"]
+}
