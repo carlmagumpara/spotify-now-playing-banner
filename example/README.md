@@ -1,6 +1,6 @@
 # Spotify Now Playing Banner — demo
 
-A small Vite + React landing page that demonstrates the banner component from this repository. It reads a public status endpoint by default, so you don't need Spotify credentials to run it.
+A small Vite + React landing page that demonstrates the banner component from this repository. Provide your Spotify credentials in the preview form to call Spotify directly from the browser; until then, a fixture is shown.
 
 ## Run locally
 
@@ -18,21 +18,13 @@ npm run build
 npm run preview
 ```
 
-## Endpoint
+## Credentials
 
-The default is:
+Use the form in the preview to provide a client ID, client secret, and refresh token. The banner then calls `api.spotify.com` directly through the `credentials` prop, as shown in the Usage code snippet on the page.
 
-```
-https://portfolio-v2-iota-jade.vercel.app/api/spotify
-```
+> **Warning:** anything passed to a client component is public. Anyone can read these values in the browser, so use throwaway credentials for the demo only. For real applications, keep credentials on a server and use the bundled server handler described in the main README.
 
-You can paste another endpoint into the form on the page, or use a query parameter:
-
-```
-http://localhost:5173/?endpoint=https%3A%2F%2Fexample.com%2Fapi%2Fspotify
-```
-
-Only `http:` and `https:` URLs are accepted. The form updates the URL so the choice is shareable. Credentials are never passed to the browser in this demo.
+Credentials are kept in component memory only — they are never written to the URL, and the **Clear** button removes them.
 
 ## How the library is imported
 

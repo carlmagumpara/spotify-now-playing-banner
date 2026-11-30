@@ -1,6 +1,6 @@
 import type { SpotifyStatus } from 'spotify-now-playing-banner'
 
-/** Shown immediately, before the first response from the live endpoint. */
+/** Shown immediately, before the first response from Spotify. */
 export const fixtureStatus: SpotifyStatus = {
   playing: true,
   track: 'How Do You Sleep? - Radio Edit Remix',

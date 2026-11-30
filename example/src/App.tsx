@@ -1,24 +1,14 @@
 import { useId, useState, type FormEvent } from 'react'
-import { SpotifyBanner } from 'spotify-now-playing-banner'
+import { SpotifyBanner, type SpotifyCredentials } from 'spotify-now-playing-banner'
 import 'spotify-now-playing-banner/styles.css'
 import { fixtureStatus } from './fixture'
 import './page.css'
 
-const DEFAULT_ENDPOINT = 'https://portfolio-v2-iota-jade.vercel.app/api/spotify'
 const POLL_INTERVAL_MS = 3000
-
-function normalizeEndpoint(value: string | null | undefined) {
-  if (!value) return DEFAULT_ENDPOINT
-  try {
-    const url = new URL(value)
-    return url.protocol === 'http:' || url.protocol === 'https:' ? value : DEFAULT_ENDPOINT
-  } catch {
-    return DEFAULT_ENDPOINT
-  }
-}
-
-function endpointFromUrl() {
-  return normalizeEndpoint(new URLSearchParams(window.location.search).get('endpoint'))
+const EMPTY_CREDENTIALS: SpotifyCredentials = {
+  clientId: '',
+  clientSecret: '',
+  refreshToken: ''
 }
 
 const usage = `import { SpotifyBanner } from 'spotify-now-playing-banner'
@@ -26,25 +16,43 @@ import 'spotify-now-playing-banner/styles.css'
 
 export function NowPlaying() {
   return (
-    <SpotifyBanner endpoint="${DEFAULT_ENDPOINT}" />
+    <SpotifyBanner
+      credentials={{
+        clientId: 'your-client-id',
+        clientSecret: 'your-client-secret',
+        refreshToken: 'your-refresh-token'
+      }}
+    />
   )
 }`
 
 export default function App() {
-  const [endpoint, setEndpoint] = useState(endpointFromUrl)
-  const [draft, setDraft] = useState(endpoint)
-  const inputId = useId()
+  const [credentials, setCredentials] = useState<SpotifyCredentials | null>(null)
+  const [credentialsDraft, setCredentialsDraft] = useState<SpotifyCredentials>(EMPTY_CREDENTIALS)
 
-  const applyEndpoint = (event: FormEvent<HTMLFormElement>) => {
+  const clientIdInputId = useId()
+  const clientSecretInputId = useId()
+  const refreshTokenInputId = useId()
+
+  const updateCredential = (field: keyof SpotifyCredentials, value: string) => {
+    setCredentialsDraft((prev) => ({ ...prev, [field]: value }))
+  }
+
+  const applyCredentials = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const next = normalizeEndpoint(draft.trim())
-    setEndpoint(next)
-    setDraft(next)
+    const next = {
+      clientId: credentialsDraft.clientId.trim(),
+      clientSecret: credentialsDraft.clientSecret.trim(),
+      refreshToken: credentialsDraft.refreshToken.trim()
+    }
+    if (!next.clientId || !next.clientSecret || !next.refreshToken) return
+    setCredentials(next)
+    setCredentialsDraft(next)
+  }
 
-    const url = new URL(window.location.href)
-    if (next === DEFAULT_ENDPOINT) url.searchParams.delete('endpoint')
-    else url.searchParams.set('endpoint', next)
-    window.history.replaceState(null, '', url)
+  const clearCredentials = () => {
+    setCredentials(null)
+    setCredentialsDraft(EMPTY_CREDENTIALS)
   }
 
   return (
@@ -74,7 +82,7 @@ export default function App() {
           </h1>
           <p>
             Drop one component into your app to show the current track, live progress, album art,
-            and what&apos;s up next. No dashboard, no config, no credentials in your bundle.
+            and what&apos;s up next. No dashboard, no config.
           </p>
           <div className="demo-hero-actions">
             <a className="demo-button" href="#preview">
@@ -94,36 +102,68 @@ export default function App() {
             </div>
             <span className="demo-live">
               <span className="demo-live-dot" aria-hidden="true" />
-              Polls every {POLL_INTERVAL_MS / 1000}s
+              {credentials ? 'Direct Spotify calls' : `Polls every ${POLL_INTERVAL_MS / 1000}s`}
             </span>
           </div>
 
           <SpotifyBanner
-            endpoint={endpoint}
+            credentials={credentials ?? undefined}
             initialStatus={fixtureStatus}
-            pollIntervalMs={POLL_INTERVAL_MS}
+            pollIntervalMs={credentials ? POLL_INTERVAL_MS : 0}
             className="demo-banner"
           />
 
-          <form className="demo-endpoint" onSubmit={applyEndpoint}>
-            <label htmlFor={inputId}>Status endpoint</label>
-            <div className="demo-endpoint-row">
-              <input
-                id={inputId}
-                type="url"
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                spellCheck={false}
-                autoComplete="off"
-              />
-              <button type="submit">Use endpoint</button>
-            </div>
-            <p>
-              This demo reads a public endpoint — no Spotify credentials are used in the browser.
-              You can <a href={endpoint} target="_blank" rel="noreferrer">inspect the JSON</a> or point
-              the component at your own handler with <code>?endpoint=</code>.
-            </p>
-          </form>
+          <div className="demo-config">
+            <form className="demo-config-form" onSubmit={applyCredentials}>
+              <label htmlFor={clientIdInputId}>Spotify credentials</label>
+              <div className="demo-credentials-grid">
+                <input
+                  id={clientIdInputId}
+                  type="text"
+                  aria-label="Client ID"
+                  placeholder="Client ID"
+                  value={credentialsDraft.clientId}
+                  onChange={(event) => updateCredential('clientId', event.target.value)}
+                  spellCheck={false}
+                  autoComplete="off"
+                />
+                <input
+                  id={clientSecretInputId}
+                  type="password"
+                  aria-label="Client secret"
+                  placeholder="Client secret"
+                  value={credentialsDraft.clientSecret}
+                  onChange={(event) => updateCredential('clientSecret', event.target.value)}
+                  spellCheck={false}
+                  autoComplete="off"
+                />
+                <input
+                  id={refreshTokenInputId}
+                  type="password"
+                  aria-label="Refresh token"
+                  placeholder="Refresh token"
+                  value={credentialsDraft.refreshToken}
+                  onChange={(event) => updateCredential('refreshToken', event.target.value)}
+                  spellCheck={false}
+                  autoComplete="off"
+                />
+              </div>
+              <div className="demo-form-actions">
+                <button type="submit">Use credentials</button>
+                {credentials && (
+                  <button type="button" className="demo-button-secondary" onClick={clearCredentials}>
+                    Clear
+                  </button>
+                )}
+              </div>
+              <p>
+                With credentials, the component calls <code>api.spotify.com</code> from the browser.
+                These values are public to anyone inspecting the page — use throwaway credentials only.
+                For real sites, prefer the server handler described in the README. Credentials are held
+                in memory and are not written to the URL.
+              </p>
+            </form>
+          </div>
         </section>
 
         <section className="demo-features" id="features" aria-labelledby="features-heading">
@@ -153,7 +193,7 @@ export default function App() {
             <h2 id="usage-heading">One import, one component</h2>
             <p>
               Install with <code>npm install spotify-now-playing-banner</code>, import the stylesheet
-              once, and pass your status endpoint. Credentials stay on your server.
+              once, and pass your Spotify credentials to the component.
             </p>
             <a
               className="demo-text-link"
