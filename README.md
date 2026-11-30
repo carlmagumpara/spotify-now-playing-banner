@@ -217,3 +217,7 @@ npm pack --dry-run
 ```
 
 `npm pack --dry-run` prints the exact files that would be published (`dist/`, this README, and the license). Credentials and local data files are not included.
+
+## Demo and deployment
+
+The `example/` folder is a Vite landing page for the banner, preconfigured for Vercel through `vercel.json` at the repository root (and `example/vercel.json` if you set the Root Directory to `example`). See [example/README.md](example/README.md) for local development and deployment details.
