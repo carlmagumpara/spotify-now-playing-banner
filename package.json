@@ -1,9 +1,17 @@
 {
   "name": "spotify-now-playing-banner",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "A reusable React banner that shows a Spotify now-playing or last-played track, with live progress and up-next.",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/carlmagumpara/spotify-now-playing-banner.git"
+  },
+  "homepage": "https://github.com/carlmagumpara/spotify-now-playing-banner#readme",
+  "bugs": {
+    "url": "https://github.com/carlmagumpara/spotify-now-playing-banner/issues"
+  },
   "keywords": [
     "spotify",
     "react",
