@@ -1,4 +1,5 @@
 import { useId, useState, type FormEvent } from 'react'
+import { Analytics } from '@vercel/analytics/react'
 import { SpotifyBanner, type SpotifyCredentials } from 'spotify-now-playing-banner'
 import 'spotify-now-playing-banner/styles.css'
 import { fixtureStatus } from './fixture'
@@ -230,6 +231,8 @@ export default function App() {
         </span>
         <a href="#top">Back to top ↑</a>
       </footer>
+
+      <Analytics />
     </div>
   )
 }
