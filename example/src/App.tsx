@@ -3,6 +3,7 @@ import { SpotifyBanner, type SpotifyCredentials } from 'spotify-now-playing-bann
 import 'spotify-now-playing-banner/styles.css'
 import { fixtureStatus } from './fixture'
 import './page.css'
+import { Analytics } from '@vercel/analytics/react'
 
 const POLL_INTERVAL_MS = 3000
 const EMPTY_CREDENTIALS: SpotifyCredentials = {
@@ -230,6 +231,7 @@ export default function App() {
         </span>
         <a href="#top">Back to top ↑</a>
       </footer>
+      <Analytics />
     </div>
   )
 }
