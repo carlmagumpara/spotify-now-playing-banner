@@ -6,6 +6,7 @@ import { fixtureStatus } from './fixture'
 import './page.css'
 
 const POLL_INTERVAL_MS = 3000
+const DEFAULT_ENDPOINT = 'https://portfolio-v2-iota-jade.vercel.app/api/spotify'
 const EMPTY_CREDENTIALS: SpotifyCredentials = {
   clientId: '',
   clientSecret: '',
@@ -116,8 +117,9 @@ export default function App() {
 
           <SpotifyBanner
             credentials={credentials ?? undefined}
+            endpoint={DEFAULT_ENDPOINT}
             initialStatus={fixtureStatus}
-            pollIntervalMs={credentials ? POLL_INTERVAL_MS : 0}
+            pollIntervalMs={POLL_INTERVAL_MS}
             className="demo-banner"
           />
 
@@ -165,6 +167,7 @@ export default function App() {
                 )}
               </div>
               <p>
+                Without credentials, the preview polls <code>{DEFAULT_ENDPOINT}</code>.
                 With credentials, the component calls <code>api.spotify.com</code> from the browser.
                 These values are public to anyone inspecting the page — use throwaway credentials only.
                 For real sites, prefer the server handler described in the README. Credentials are held
